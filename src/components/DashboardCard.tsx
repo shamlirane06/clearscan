@@ -48,7 +48,7 @@ export default function DashboardCard({
   }
 
   return (
-    <div className="relative flex min-w-0 items-center justify-between rounded-xl border border-[#d5ddda] bg-white p-2.5 sm:p-3 xl:p-3.5 shadow-xs overflow-hidden">
+    <div className="relative flex min-w-0 items-center justify-between rounded-xl border border-[#d5ddda] bg-white p-2.5 sm:p-3 xl:p-3.5 shadow-xs overflow-hidden cs-card-press">
       <div className="flex min-w-0 items-center gap-2.5 xl:gap-3">
         <span className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full ${iconStyle}`}>
           <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" aria-hidden="true" />

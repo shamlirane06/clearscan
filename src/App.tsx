@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import Footer from "./components/Footer";
+import IntroAnimation from "./components/IntroAnimation";
 import Dashboard from "./pages/Dashboard";
 import ScannerPage from "./pages/ScannerPage";
 import HistoryPage from "./pages/HistoryPage";
@@ -10,22 +11,44 @@ import HelpPage from "./pages/HelpPage";
 import AboutPage from "./pages/AboutPage";
 import { useScanHistory } from "./hooks/useScanHistory";
 import type { BackendScanResponse } from "./types/scan";
+import { initializeSession, resetSession } from "./services/sessionService";
 
 export default function App() {
   const [activePage, setActivePage] = useState<string>("dashboard");
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
   const { history, addScan, removeScan, clearHistory, stats } = useScanHistory();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [activePage]);
 
+  // Initialize anonymous session on mount (runs once per app load)
+  useEffect(() => {
+    void initializeSession().then(() => {
+      setSessionReady(true);
+    }).catch(console.error);
+
+    // Clean up on unmount (e.g., SPA route changes)
+    return () => {
+      resetSession();
+    };
+  }, []);
+
   const handleScanComplete = (result: BackendScanResponse) => {
     addScan(result, activePage === "scanner" ? "qr" : "url");
   };
 
+  if (!introDone && !sessionReady) {
+    return null; // Show intro animation only
+  }
+
   return (
     <div className={`cs-app-frame flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-teal-500/20 selection:text-teal-200 ${activePage === "dashboard" ? "lg:h-screen lg:max-h-screen lg:overflow-hidden min-h-screen" : "min-h-screen"}`}>
+      {!introDone && (
+        <IntroAnimation onDone={() => setIntroDone(true)} />
+      )}
       <a className="skip-link" href="#content">Skip to content</a>
       <div className="flex min-h-0 flex-1">
         <Sidebar

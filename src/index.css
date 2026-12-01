@@ -238,12 +238,23 @@ button:disabled { cursor: not-allowed; }
 .cs-nav-item {
   border-radius: var(--cs-radius-control);
   color: var(--cs-text-secondary);
+  position: relative;
+  isolation: isolate;
   transition: color var(--cs-transition-fast), background-color var(--cs-transition-fast), border-color var(--cs-transition-fast);
+  cursor: pointer;
 }
 .cs-nav-item:hover { background: var(--cs-surface-raised); color: var(--cs-text); }
+.cs-nav-item:active {
+  transform: scale(0.97);
+  box-shadow: inset 0 1px 2px rgb(36 50 44 / 8%);
+}
 .cs-nav-item[aria-current="page"], .cs-nav-item[aria-pressed="true"] {
   background: var(--cs-brand-subtle);
   color: var(--cs-brand-hover);
+}
+.cs-nav-item:focus-visible {
+  outline: 2px solid var(--cs-brand);
+  outline-offset: 2px;
 }
 
 .skip-link {
@@ -609,4 +620,389 @@ button:disabled { cursor: not-allowed; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MATERIAL DESIGN ANIMATION SYSTEM
+   Google MD: ease-out: cubic-bezier(0.4, 0, 0.2, 1)
+   MD emphasis transitions: cubic-bezier(0.4, 0, 0.2, 1)
+   MD emphasis deferred: cubic-bezier(0.4, 0, 0.2, 1)
+   ═══════════════════════════════════════════════════════════════ */
+
+.cs-transition-fast { transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+.cs-transition-normal { transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+.cs-transition-slow { transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* Easing curve definitions (MD standard: 0.4, 0, 0.2, 1) */
+@keyframes cs-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cs-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cs-scale-in { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes cs-scale-down { from { transform: scale(1); } to { transform: scale(0.96); } }
+@keyframes cs-scale-up { from { transform: scale(0.96); } to { transform: scale(1); } }
+@keyframes cs-slide-up { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes cs-slide-down { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+@keyframes cs-ink-ripple { from { width: 0; height: 0; opacity: 0.3; } to { width: 200%; height: 200%; opacity: 0; } }
+@keyframes cs-accordion-down { from { height: 0; } to { height: var(--radix-accordion-content-height); } }
+@keyframes cs-accordion-up { from { height: var(--radix-accordion-content-height); } to { height: 0; } }
+
+/* Reduced motion — override all animations to near-instant */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  [class*="cs-"]:where([class*="cs-"]):not(.cs-intro-wrapper):not(.cs-nav-item) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ============ BUTTON INK RIPPLE ============ */
+.cs-ink {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--cs-radius-control);
+}
+.cs-ink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.3;
+  border-radius: inherit;
+  transform: scale(10) translateZ(0);
+  transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 280ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cs-ink:active::after {
+  transform: scale(4) translateZ(0);
+  opacity: 0.1;
+  transition: 0s, opacity 80ms 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============ CARD PRESS & ELEVATION ============ */
+.cs-card-press {
+  transition: transform var(--cs-transition-fast), box-shadow var(--cs-transition-fast);
+}
+.cs-card-press:active {
+  transform: scale(0.96);
+  box-shadow: 0 1px 2px rgb(36 50 44 / 10%), 0 1px 6px rgb(36 50 44 / 12%);
+}
+.cs-card-press:focus-visible {
+  outline: 2px solid var(--cs-brand);
+  outline-offset: 2px;
+}
+
+/* ============ NAVIGATION ITEMS ============ */
+.cs-nav-item {
+  position: relative;
+  isolation: isolate;
+  transition: color var(--cs-transition-fast), background-color var(--cs-transition-fast), border-color var(--cs-transition-fast);
+}
+.cs-nav-item:hover { background: var(--cs-surface-raised); color: var(--cs-text); }
+.cs-nav-item[aria-current="page"],
+.cs-nav-item[aria-pressed="true"] {
+  background: var(--cs-brand-subtle);
+  color: var(--cs-brand-hover);
+}
+.cs-nav-item:focus-visible {
+  outline: 2px solid var(--cs-brand);
+  outline-offset: 2px;
+}
+
+/* Staggered list item entrance */
+.cs-list-stagger > * {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity var(--cs-transition-normal), transform var(--cs-transition-normal);
+}
+.cs-list-stagger > *:nth-child(1) { transition-delay: 0ms; }
+.cs-list-stagger > *:nth-child(2) { transition-delay: 100ms; }
+.cs-list-stagger > *:nth-child(3) { transition-delay: 200ms; }
+.cs-list-stagger > *:nth-child(4) { transition-delay: 300ms; }
+.cs-list-stagger > *:nth-child(5) { transition-delay: 400ms; }
+.cs-list-stagger.entering > * { opacity: 1; transform: translateY(0); }
+
+/* Recent scans list staggered entrance */
+.cs-recent-list { list-style: none; padding: 0; margin: 0; }
+.cs-recent-list > li { opacity: 0; transform: translateY(8px); transition: opacity var(--cs-transition-normal) var(--cs-transition-fast), transform var(--cs-transition-normal) var(--cs-transition-fast); }
+.cs-recent-list > li:nth-child(1) { transition-delay: 0ms; }
+.cs-recent-list > li:nth-child(2) { transition-delay: 120ms; }
+.cs-recent-list > li:nth-child(3) { transition-delay: 240ms; }
+.cs-recent-list > li:nth-child(4) { transition-delay: 360ms; }
+.cs-recent-list > li:nth-child(5) { transition-delay: 480ms; }
+.cs-recent-list.entering > li { opacity: 1; transform: translateY(0); }
+
+/* ============ PAGE CROSSFADE TRANSITION ============ */
+.cs-page-enter,
+.cs-page-exit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.cs-page-enter { opacity: 0; }
+.cs-page-enter-active { opacity: 1; transition: opacity 300ms var(--cs-transition-fast); }
+.cs-page-exit { opacity: 1; }
+.cs-page-exit-active { opacity: 0; transition: opacity 300ms var(--cs-transition-fast); }
+
+/* ============ ACCORDION ============ */
+.cs-accordion-item [class*="cs-accordion-trigger"] {
+  transition: transform var(--cs-transition-fast);
+}
+.cs-accordion-item [class*="cs-accordion-trigger"].open {
+  transform: rotate(180deg);
+}
+.cs-accordion-content { overflow: hidden; transition: height var(--cs-transition-slow); }
+
+/* ═══════════════════════════════════════════════════════════════
+   INTRO ANIMATION — Branded startup sequence
+   ═══════════════════════════════════════════════════════════════ */
+
+.cs-intro-wrapper {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0f1a;
+  overflow: hidden;
+  transition: opacity 400ms ease;
+}
+
+.cs-intro--exit {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cs-intro-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(16, 185, 129, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(16, 185, 129, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: cs-intro-grid-in 1s ease-out both;
+}
+
+.cs-intro-glow {
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.10) 0%, transparent 65%);
+  animation: cs-intro-glow-in 1.2s ease-out 150ms both;
+}
+
+.cs-intro-container {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+  padding: 32px;
+}
+
+/* Shield / logo box */
+.cs-intro-logo-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1.5px solid rgba(16, 185, 129, 0.25);
+  animation: cs-intro-scale-in 600ms cubic-bezier(0.34, 1.56, 0.64, 1) 200ms both;
+}
+
+.cs-intro-shield-icon {
+  width: 36px;
+  height: 36px;
+  color: #34d399;
+  stroke-width: 1.6;
+}
+
+/* Scanning line */
+.cs-intro-scanline {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, #34d399, transparent);
+  animation: cs-intro-scan-sweep 1400ms ease-out 700ms both;
+}
+
+/* Text group */
+.cs-intro-text-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.cs-intro-brand {
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #f1f5f9;
+  line-height: 1;
+  opacity: 0;
+  animation: cs-intro-fade-up 500ms ease-out 600ms both;
+}
+
+.cs-intro-accent {
+  color: #34d399;
+}
+
+.cs-intro-tagline {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: #94a3b8;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  animation: cs-intro-fade-up 500ms ease-out 850ms both;
+}
+
+/* Status / progress */
+.cs-intro-status-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  animation: cs-intro-fade-up 500ms ease-out 1400ms both;
+}
+
+.cs-intro-progress-bar {
+  width: 120px;
+  height: 2px;
+  background: #1e293b;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.cs-intro-progress-fill {
+  height: 100%;
+  width: 0;
+  background: #34d399;
+  border-radius: 9999px;
+  animation: cs-intro-progress-fill 1400ms ease-out 1500ms both;
+}
+
+.cs-intro-status-text {
+  font-size: 0.6875rem;
+  color: #64748b;
+  letter-spacing: 0.02em;
+}
+
+/* Skip button */
+.cs-intro-skip-btn {
+  position: absolute;
+  bottom: 28px;
+  right: 28px;
+  padding: 6px 16px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #94a3b8;
+  background: transparent;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  opacity: 0;
+  animation: cs-intro-fade-up 300ms ease-out 1800ms both;
+}
+
+.cs-intro-skip-btn:hover {
+  background: rgba(52, 211, 153, 0.08);
+  border-color: #34d399;
+  color: #34d399;
+}
+
+/* Keyframes */
+@keyframes cs-intro-grid-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cs-intro-glow-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cs-intro-scale-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cs-intro-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cs-intro-scan-sweep {
+  0% { width: 0; opacity: 1; }
+  70% { opacity: 1; }
+  100% { width: 100%; opacity: 0; }
+}
+
+@keyframes cs-intro-progress-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+/* Reduced motion — disable all animations, show final state */
+@media (prefers-reduced-motion: reduce) {
+  .cs-intro-wrapper {
+    transition: opacity 200ms ease;
+  }
+  .cs-intro-grid,
+  .cs-intro-glow,
+  .cs-intro-logo-box,
+  .cs-intro-brand,
+  .cs-intro-tagline,
+  .cs-intro-status-box,
+  .cs-intro-skip-btn {
+    animation: none !important;
+    opacity: 1;
+  }
+  .cs-intro-scanline {
+    animation: none !important;
+    width: 100%;
+    opacity: 0;
+  }
+  .cs-intro-progress-fill {
+    animation: none !important;
+    width: 100%;
+  }
+}
+
+/* Mobile adjustments */
+@media (max-width: 480px) {
+  .cs-intro-container {
+    padding: 24px 16px;
+    gap: 20px;
+  }
+  .cs-intro-logo-box {
+    width: 60px;
+    height: 60px;
+  }
+  .cs-intro-shield-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .cs-intro-skip-btn {
+    bottom: 20px;
+    right: 20px;
+  }
 }
