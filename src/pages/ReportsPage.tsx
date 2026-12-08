@@ -4,8 +4,6 @@ import {
   Calendar,
   ChevronDown,
   ArrowRight,
-  ArrowUp,
-  ArrowDown,
   BarChart2,
   ShieldCheck,
   AlertTriangle,
@@ -32,88 +30,6 @@ const RANGE_LABELS: Record<DateRangeFilter, string> = {
   all: "All time",
   custom: "Custom range",
 };
-
-// Default high-fidelity dataset matching reference specification when local scans are empty
-const DEFAULT_DEMO_REPORTS: ScanHistoryItem[] = [
-  {
-    id: "rep-1",
-    url: "https://www.google.com",
-    normalizedHostname: "google.com",
-    status: "SAFE",
-    riskScore: 12,
-    riskClassification: "LOW_RISK",
-    riskMessage: "Safe destination",
-    message: "Safe",
-    securityChecks: [
-      { checkName: "SSL Certificate", passed: true, riskContribution: 0, riskLevel: "LOW", explanation: "Valid certificate issued by Google Trust Services", evidence: "TLS 1.3" },
-      { checkName: "Domain Reputation", passed: true, riskContribution: 0, riskLevel: "LOW", explanation: "High global traffic ranking and clean history", evidence: "Alexa Top 1" },
-      { checkName: "Malware Blacklists", passed: true, riskContribution: 0, riskLevel: "LOW", explanation: "Not listed in Google Safe Browsing or VirusTotal", evidence: "Clean" },
-    ],
-    warnings: [],
-    recommendedAction: "Safe to open",
-    timestamp: new Date().toISOString(),
-    threatIntelligenceAvailable: true,
-    source: "url",
-  },
-  {
-    id: "rep-2",
-    url: "http://sbi-kyc-update.xyz",
-    normalizedHostname: "sbi-kyc-update.xyz",
-    status: "SAFE",
-    riskScore: 68,
-    riskClassification: "MODERATE_RISK",
-    riskMessage: "Potentially Risky",
-    message: "Potentially Risky",
-    securityChecks: [
-      { checkName: "SSL Security", passed: false, riskContribution: 30, riskLevel: "HIGH", explanation: "Insecure HTTP protocol used for financial keyword domain", evidence: "HTTP plaintext" },
-      { checkName: "Domain Age", passed: false, riskContribution: 20, riskLevel: "MEDIUM", explanation: "Domain registered recently (less than 14 days ago)", evidence: "Age: 4 days" },
-      { checkName: "Brand Impersonation", passed: false, riskContribution: 18, riskLevel: "MEDIUM", explanation: "Keywords mimic State Bank of India portal", evidence: "sbi-kyc" },
-    ],
-    warnings: ["Suspicious banking keyword in generic TLD", "Unencrypted communication channel"],
-    recommendedAction: "Do not enter passwords or OTPs",
-    timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
-    threatIntelligenceAvailable: true,
-    source: "url",
-  },
-  {
-    id: "rep-3",
-    url: "https://youtube.com",
-    normalizedHostname: "youtube.com",
-    status: "SAFE",
-    riskScore: 10,
-    riskClassification: "LOW_RISK",
-    riskMessage: "Safe destination",
-    message: "Safe",
-    securityChecks: [
-      { checkName: "SSL Security", passed: true, riskContribution: 0, riskLevel: "LOW", explanation: "Valid TLS 1.3 certificate", evidence: "GTS CA 1C3" },
-      { checkName: "Phishing Check", passed: true, riskContribution: 0, riskLevel: "LOW", explanation: "Verified Alphabet Inc domain", evidence: "Verified" },
-    ],
-    warnings: [],
-    recommendedAction: "Safe to open",
-    timestamp: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString(),
-    threatIntelligenceAvailable: true,
-    source: "qr",
-  },
-  {
-    id: "rep-4",
-    url: "http://unknown-verify.net",
-    normalizedHostname: "unknown-verify.net",
-    status: "DANGEROUS",
-    riskScore: 92,
-    riskClassification: "HIGH_RISK",
-    riskMessage: "Malicious Content Detected",
-    message: "Malicious Content Detected",
-    securityChecks: [
-      { checkName: "Threat Intelligence", passed: false, riskContribution: 50, riskLevel: "CRITICAL", explanation: "Flagged in multiple malicious host feeds", evidence: "PhishTank match" },
-      { checkName: "Deceptive Patterns", passed: false, riskContribution: 42, riskLevel: "HIGH", explanation: "Known credential harvesting kit signature", evidence: "Fingerprint matched" },
-    ],
-    warnings: ["Active phishing campaign detected", "High risk domain registration heuristics"],
-    recommendedAction: "Block and do not visit",
-    timestamp: new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString(),
-    threatIntelligenceAvailable: true,
-    source: "url",
-  },
-];
 
 function getDomainFromUrl(urlStr: string): string {
   try {
@@ -161,10 +77,8 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [viewingItem, setViewingItem] = useState<ScanHistoryItem | null>(null);
 
-  // Active records: prioritize user scans, fall back to rich reference dataset if local history is empty
-  const activeScans = useMemo(() => {
-    return history.length > 0 ? history : DEFAULT_DEMO_REPORTS;
-  }, [history]);
+  // Active records: always derived from the visitor's own scan history (session-scoped)
+  const activeScans = history;
 
   // Filter scans by the selected date range
   const filteredScans = useMemo(() => {
@@ -198,25 +112,8 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
     });
   }, [activeScans, dateRange, customStart, customEnd]);
 
-  // Summary Metrics
+  // Summary Metrics — derived only from this session's real scans
   const stats = useMemo(() => {
-    // If using default demo data, align perfectly with reference screenshot
-    if (history.length === 0) {
-      return {
-        total: 128,
-        safe: 104,
-        flagged: 24,
-        suspicious: 18,
-        dangerous: 6,
-        safePercent: 81,
-        suspiciousPercent: 14,
-        dangerousPercent: 5,
-        totalChange: "+12%",
-        safeChange: "+8%",
-        flaggedChange: "-5%",
-      };
-    }
-
     const total = filteredScans.length;
     const safe = filteredScans.filter((s) => s.riskClassification === "LOW_RISK").length;
     const suspicious = filteredScans.filter(
@@ -240,24 +137,11 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
       safePercent,
       suspiciousPercent,
       dangerousPercent,
-      totalChange: total > 0 ? "+12%" : "0%",
-      safeChange: safe > 0 ? "+8%" : "0%",
-      flaggedChange: flagged > 0 ? "-5%" : "0%",
     };
-  }, [history.length, filteredScans]);
+  }, [filteredScans]);
 
-  // Top Domains (Rank 1..5)
+  // Top Domains (Rank 1..5) — from this session's scans only
   const topDomains = useMemo(() => {
-    if (history.length === 0) {
-      return [
-        { rank: 1, domain: "google.com", count: 32, percent: 100 },
-        { rank: 2, domain: "youtube.com", count: 28, percent: 87.5 },
-        { rank: 3, domain: "sbi-kyc-update.xyz", count: 24, percent: 75 },
-        { rank: 4, domain: "example-login.com", count: 18, percent: 56.25 },
-        { rank: 5, domain: "amazon.in", count: 16, percent: 50 },
-      ];
-    }
-
     const domainCounts: Record<string, number> = {};
     for (const item of filteredScans) {
       const d = item.normalizedHostname || getDomainFromUrl(item.url);
@@ -276,21 +160,11 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
       count,
       percent: Math.round((count / maxCount) * 100),
     }));
-  }, [history.length, filteredScans]);
+  }, [filteredScans]);
 
-  // Scan Trends Series (5 data intervals)
+  // Scan Trends Series (5 data intervals) — dynamic generation from actual timestamps;
+  // all buckets stay zero-valued when the session has no scans in the range
   const trendsData = useMemo(() => {
-    if (history.length === 0) {
-      return [
-        { label: "Oct 12", total: 38, safe: 28, flagged: 10 },
-        { label: "Oct 19", total: 58, safe: 48, flagged: 10 },
-        { label: "Oct 26", total: 54, safe: 44, flagged: 10 },
-        { label: "Nov 02", total: 68, safe: 48, flagged: 20 },
-        { label: "Nov 09", total: 60, safe: 46, flagged: 14 },
-      ];
-    }
-
-    // Dynamic generation from actual timestamps across 5 equal time buckets
     const bucketCount = 5;
     const now = new Date();
     const spanDays = dateRange === "7d" ? 7 : dateRange === "90d" ? 90 : 30;
@@ -312,7 +186,7 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
       const label = bucketEnd.toLocaleDateString("en-US", { month: "short", day: "numeric" });
       return { label, total, safe, flagged };
     });
-  }, [history.length, filteredScans, dateRange]);
+  }, [filteredScans, dateRange]);
 
   // Export report to CSV
   const handleExportReport = () => {
@@ -478,10 +352,9 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="text-xs sm:text-sm font-medium text-[#65736d]">Total Scans</p>
-                <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#176b50]">
-                  <ArrowUp className="h-3 w-3" />
-                  <span>{stats.totalChange}</span>
-                </span>
+                {stats.total === 0 && (
+                  <span className="text-xs font-medium text-[#8a9a92]">No scans yet</span>
+                )}
               </div>
               <p className="mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#24322c] tabular-nums">
                 {stats.total}
@@ -489,10 +362,12 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
             </div>
           </div>
 
-          <svg className="hidden sm:block h-8 w-24 shrink-0 overflow-visible ml-2" viewBox="0 0 112 34" fill="none" aria-hidden="true">
-            <path d={greenTrendArea} fill="#176b50" fillOpacity="0.08" />
-            <path d={greenTrendLine} fill="none" stroke="#176b50" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
-          </svg>
+          {stats.total > 0 && (
+            <svg className="hidden sm:block h-8 w-24 shrink-0 overflow-visible ml-2" viewBox="0 0 112 34" fill="none" aria-hidden="true">
+              <path d={greenTrendArea} fill="#176b50" fillOpacity="0.08" />
+              <path d={greenTrendLine} fill="none" stroke="#176b50" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+            </svg>
+          )}
         </div>
 
         {/* Card 2: Safe Links */}
@@ -504,10 +379,9 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="text-xs sm:text-sm font-medium text-[#65736d]">Safe Links</p>
-                <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#176b50]">
-                  <ArrowUp className="h-3 w-3" />
-                  <span>{stats.safeChange}</span>
-                </span>
+                {stats.total === 0 && (
+                  <span className="text-xs font-medium text-[#8a9a92]">No scans yet</span>
+                )}
               </div>
               <p className="mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#24322c] tabular-nums">
                 {stats.safe}
@@ -515,10 +389,12 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
             </div>
           </div>
 
-          <svg className="hidden sm:block h-8 w-24 shrink-0 overflow-visible ml-2" viewBox="0 0 112 34" fill="none" aria-hidden="true">
-            <path d={greenTrendArea} fill="#176b50" fillOpacity="0.08" />
-            <path d={greenTrendLine} fill="none" stroke="#176b50" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
-          </svg>
+          {stats.total > 0 && (
+            <svg className="hidden sm:block h-8 w-24 shrink-0 overflow-visible ml-2" viewBox="0 0 112 34" fill="none" aria-hidden="true">
+              <path d={greenTrendArea} fill="#176b50" fillOpacity="0.08" />
+              <path d={greenTrendLine} fill="none" stroke="#176b50" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+            </svg>
+          )}
         </div>
 
         {/* Card 3: Flagged (warm tinted background) */}
@@ -530,10 +406,9 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="text-xs sm:text-sm font-medium text-[#65736d]">Flagged</p>
-                <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#b45309]">
-                  <ArrowDown className="h-3 w-3" />
-                  <span>{stats.flaggedChange}</span>
-                </span>
+                {stats.total === 0 && (
+                  <span className="text-xs font-medium text-[#8a9a92]">No scans yet</span>
+                )}
               </div>
               <p className="mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#24322c] tabular-nums">
                 {stats.flagged}
@@ -541,10 +416,12 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
             </div>
           </div>
 
-          <svg className="hidden sm:block h-8 w-24 shrink-0 overflow-visible ml-2" viewBox="0 0 112 34" fill="none" aria-hidden="true">
-            <path d={amberTrendArea} fill="#b45309" fillOpacity="0.08" />
-            <path d={amberTrendLine} fill="none" stroke="#b45309" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
-          </svg>
+          {stats.total > 0 && (
+            <svg className="hidden sm:block h-8 w-24 shrink-0 overflow-visible ml-2" viewBox="0 0 112 34" fill="none" aria-hidden="true">
+              <path d={amberTrendArea} fill="#b45309" fillOpacity="0.08" />
+              <path d={amberTrendLine} fill="none" stroke="#b45309" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+            </svg>
+          )}
         </div>
       </section>
 
@@ -579,7 +456,12 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
           </div>
 
           {/* SVG Multi-series Line Chart */}
-          <div className="mt-2 w-full">
+          <div className="relative mt-2 w-full">
+            {filteredScans.length === 0 && (
+              <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-xs sm:text-sm text-[#8a9a92]">
+                No scan activity in this period yet — your trends will appear here.
+              </p>
+            )}
             <svg className="w-full h-auto overflow-visible" viewBox="0 0 650 185" aria-hidden="true">
               <defs>
                 <linearGradient id="total-trend-gradient" x1="0" y1="0" x2="0" y2="1">
@@ -755,26 +637,36 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
             </div>
 
             {/* Domains List */}
-            <ul className="divide-y divide-[#edf2ef] mt-1">
-              {topDomains.map((d) => (
-                <li key={d.domain} className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-sm">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-4 text-center font-semibold text-[#8a9a92]">{d.rank}</span>
-                    <span className="truncate font-medium text-[#24322c]">{d.domain}</span>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-xs text-[#65736d] tabular-nums font-medium">{d.count} scans</span>
-                    <div className="w-16 sm:w-20 h-2 rounded-full bg-[#edf2ef] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[#176b50] transition-all"
-                        style={{ width: `${d.percent}%` }}
-                      />
+            {topDomains.length > 0 ? (
+              <ul className="divide-y divide-[#edf2ef] mt-1">
+                {topDomains.map((d) => (
+                  <li key={d.domain} className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-sm">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-4 text-center font-semibold text-[#8a9a92]">{d.rank}</span>
+                      <span className="truncate font-medium text-[#24322c]">{d.domain}</span>
                     </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-xs text-[#65736d] tabular-nums font-medium">{d.count} scans</span>
+                      <div className="w-16 sm:w-20 h-2 rounded-full bg-[#edf2ef] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#176b50] transition-all"
+                          style={{ width: `${d.percent}%` }}
+                        />
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="py-8 text-center">
+                <Globe className="mx-auto mb-2.5 h-7 w-7 text-[#8a9a92]" aria-hidden="true" />
+                <p className="text-sm font-medium text-[#24322c]">No domains scanned yet</p>
+                <p className="mt-0.5 text-xs text-[#65736d]">
+                  Domains you check will be ranked here.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -802,7 +694,16 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
 
             {/* Reports List */}
             <ul className="divide-y divide-[#edf2ef] mt-1">
-              {(filteredScans.length > 0 ? filteredScans.slice(0, 4) : DEFAULT_DEMO_REPORTS.slice(0, 4)).map((rep) => {
+              {filteredScans.length === 0 ? (
+                <li className="py-8 text-center">
+                  <FileText className="mx-auto mb-2.5 h-7 w-7 text-[#8a9a92]" aria-hidden="true" />
+                  <p className="text-sm font-medium text-[#24322c]">No scan reports yet</p>
+                  <p className="mt-0.5 text-xs text-[#65736d]">
+                    Your scan analytics will appear here once you start scanning URLs or QR codes.
+                  </p>
+                </li>
+              ) : (
+                filteredScans.slice(0, 4).map((rep) => {
                 const isDangerous =
                   rep.riskClassification === "HIGH_RISK" ||
                   rep.riskClassification === "CRITICAL_RISK" ||
@@ -859,7 +760,8 @@ export default function ReportsPage({ history, onNavigate }: ReportsPageProps) {
                     </div>
                   </li>
                 );
-              })}
+              })
+              )}
             </ul>
           </div>
         </div>

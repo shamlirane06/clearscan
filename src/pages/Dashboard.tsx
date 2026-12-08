@@ -134,57 +134,8 @@ export default function Dashboard({
   const needsReviewTotal =
     stats.moderateRisk + stats.highRisk + stats.criticalRisk + stats.unableToVerify;
 
-  // Fallback demo items matching the design spec if local history is fresh
-  const displayScans: ScanHistoryItem[] = recentScans.length > 0 ? recentScans.slice(0, 3) : [
-    {
-      id: "demo-1",
-      url: "https://google.com",
-      normalizedHostname: "google.com",
-      status: "SAFE",
-      riskScore: 5,
-      riskClassification: "LOW_RISK",
-      riskMessage: "Safe destination",
-      message: "Safe",
-      securityChecks: [],
-      warnings: [],
-      recommendedAction: "Safe to open",
-      timestamp: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
-      threatIntelligenceAvailable: true,
-      source: "url",
-    },
-    {
-      id: "demo-2",
-      url: "http://suspicious-link.xyz",
-      normalizedHostname: "suspicious-link.xyz",
-      status: "SAFE",
-      riskScore: 45,
-      riskClassification: "MODERATE_RISK",
-      riskMessage: "Potential Risk",
-      message: "Potential Risk",
-      securityChecks: [],
-      warnings: ["Suspicious domain pattern"],
-      recommendedAction: "Proceed with caution",
-      timestamp: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
-      threatIntelligenceAvailable: false,
-      source: "url",
-    },
-    {
-      id: "demo-3",
-      url: "https://github.com",
-      normalizedHostname: "github.com",
-      status: "SAFE",
-      riskScore: 0,
-      riskClassification: "LOW_RISK",
-      riskMessage: "Safe destination",
-      message: "Safe",
-      securityChecks: [],
-      warnings: [],
-      recommendedAction: "Safe to open",
-      timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-      threatIntelligenceAvailable: true,
-      source: "url",
-    },
-  ];
+  // Only the visitor's own session-scanned records are ever shown
+  const displayScans: ScanHistoryItem[] = recentScans.slice(0, 3);
 
   return (
     <div className="w-full h-full flex flex-col justify-between min-h-0 space-y-2 xl:space-y-2.5">
@@ -327,7 +278,16 @@ export default function Dashboard({
 
             {/* Scans List matching uploaded screenshot */}
             <ul aria-label="Latest scan results" className="divide-y divide-[#edf2ef] my-auto">
-              {displayScans.map((scan) => {
+              {displayScans.length === 0 ? (
+                <li className="py-8 text-center">
+                  <History className="mx-auto mb-2.5 h-7 w-7 text-[#8a9a92]" aria-hidden="true" />
+                  <p className="text-sm font-medium text-[#24322c]">No recent scans</p>
+                  <p className="mt-0.5 text-xs text-[#65736d]">
+                    Links and QR codes you check will appear here.
+                  </p>
+                </li>
+              ) : (
+              displayScans.map((scan) => {
                 const meta = getRiskCategory(scan.riskClassification);
 
                 return (
@@ -364,7 +324,8 @@ export default function Dashboard({
                     </span>
                   </li>
                 );
-              })}
+              })
+              )}
             </ul>
           </div>
         </section>
