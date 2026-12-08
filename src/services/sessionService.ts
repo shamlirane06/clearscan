@@ -37,11 +37,15 @@ export async function initializeSession(): Promise<string> {
 
     if (!response.ok) throw new Error(`Session init failed: HTTP ${response.status}`);
 
-    const data = await response.json();
-    // Session ID is in the Set-Cookie header via HttpOnly — we get it from /me endpoint
-    state.sessionId = data.sessionId || state.sessionId;
+    const data: { sessionId?: string } = await response.json();
+    // Session token travels in an HttpOnly Set-Cookie; /session echoes it back.
+    // Validate before storing — never assume the payload shape.
+    if (typeof data.sessionId !== "string" || data.sessionId.length === 0) {
+      throw new Error("Session initialization did not return a valid session ID");
+    }
+    state.sessionId = data.sessionId;
     state.initialized = true;
-    return state.sessionId!;
+    return state.sessionId;
   } catch (error) {
     state.error = error instanceof Error ? error.message : "Unknown session error";
     state.initialized = true; // Mark initialized so we don't retry infinitely
@@ -70,11 +74,15 @@ export async function renewSession(): Promise<string> {
       cache: "no-store",
     });
     if (!response.ok) throw new Error(`Renew failed: HTTP ${response.status}`);
-    const data = await response.json();
-    state.sessionId = data.sessionId;
+    const data: { sessionId?: string } = await response.json();
+    const renewedId = data.sessionId;
+    if (typeof renewedId !== "string" || renewedId.length === 0) {
+      throw new Error("Session renewal did not return a valid session ID");
+    }
+    state.sessionId = renewedId;
     state.initialized = true;
     state.error = null;
-    return state.sessionId;
+    return renewedId;
   } catch (error) {
     state.error = error instanceof Error ? error.message : "Unknown session renewal error";
     return state.sessionId ?? "";

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import type { BackendScanResponse, ScanHistoryItem, ScanSource, ScanStats } from "../types/scan";
 import { sanitizeHistoryItems, sanitizeScanForHistory } from "../utils/historyPrivacy";
-import { getScanHistory, getScanStats, deleteScan as apiDeleteScan, scanUrl as apiScanUrl } from "../services/apiClient";
+import { getScanHistory, getScanStats, deleteScan as apiDeleteScan } from "../services/apiClient";
 
 export function useScanHistory() {
   const [history, setHistory] = useState<ScanHistoryItem[]>([]);

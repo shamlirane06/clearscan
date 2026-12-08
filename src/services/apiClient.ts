@@ -1,5 +1,5 @@
 import type { BackendScanResponse, ScanHistoryItem, ScanStats } from "../types/scan";
-import { getSessionId, initializeSession } from "./sessionService";
+import { initializeSession } from "./sessionService";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8081/api";
 const TIMEOUT_MS = 6000;
